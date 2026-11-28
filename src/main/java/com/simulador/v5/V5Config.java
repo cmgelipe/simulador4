@@ -29,10 +29,7 @@ public class V5Config {
     private double preferredWeight = 4.0;
     private final Map<String, List<String>> pinned = new LinkedHashMap<>();
     private int maxProjection = 8;
-    private final List<String> predicateAttributes = new ArrayList<>();
     private int patternsPerSite = 4;
-    private int patternMinSize = 3;
-    private int patternMaxSize = 8;
 
     public static V5Config cargarDesdeArchivo(Path ruta) throws IOException {
         String texto = Files.readString(ruta, StandardCharsets.UTF_8);
@@ -108,24 +105,8 @@ public class V5Config {
             cfg.maxProjection = ((Number) raiz.get("maxProjection")).intValue();
         }
 
-        if (raiz.get("predicateAttributes") instanceof List) {
-            for (Object o : (List<?>) raiz.get("predicateAttributes")) {
-                cfg.predicateAttributes.add(o.toString());
-            }
-        } else {
-            cfg.predicateAttributes.add("SOPInstanceUID");
-            cfg.predicateAttributes.add("MediaStorageSOPInstanceUID");
-            cfg.predicateAttributes.add("StudyTime");
-        }
-
         if (raiz.containsKey("patternsPerSite")) {
             cfg.patternsPerSite = ((Number) raiz.get("patternsPerSite")).intValue();
-        }
-        if (raiz.containsKey("patternMinSize")) {
-            cfg.patternMinSize = ((Number) raiz.get("patternMinSize")).intValue();
-        }
-        if (raiz.containsKey("patternMaxSize")) {
-            cfg.patternMaxSize = ((Number) raiz.get("patternMaxSize")).intValue();
         }
 
         return cfg;
@@ -157,10 +138,7 @@ public class V5Config {
         pinnedDoc.putAll(pinned);
         d.put("pinned", pinnedDoc);
         d.put("maxProjection", maxProjection);
-        d.put("predicateAttributes", predicateAttributes);
         d.put("patternsPerSite", patternsPerSite);
-        d.put("patternMinSize", patternMinSize);
-        d.put("patternMaxSize", patternMaxSize);
         return d;
     }
 
@@ -212,19 +190,7 @@ public class V5Config {
         return maxProjection;
     }
 
-    public List<String> getPredicateAttributes() {
-        return predicateAttributes;
-    }
-
     public int getPatternsPerSite() {
         return patternsPerSite;
-    }
-
-    public int getPatternMinSize() {
-        return patternMinSize;
-    }
-
-    public int getPatternMaxSize() {
-        return patternMaxSize;
     }
 }

@@ -37,7 +37,7 @@ public class GeneradorV5 {
 
     private List<EsquemaAtributo> esquema;
     private Map<String, Integer> tipoPorAtributo;
-    private List<Document> documentosPredicado; // proyección _id + predicateAttributes, ordenados por _id
+    private List<Object> idsReales; // _id de todos los documentos reales, ordenados por _id
 
     private Map<String, LinkedHashSet<String>> preferidosPorSitio;
     private Map<String, List<String>> candidatosPorSitio; // allAttrs - (pinned a OTRO sitio)
@@ -71,7 +71,7 @@ public class GeneradorV5 {
                     .getDatabase(cfg.getDatabase()).getCollection(cfg.getCollection());
 
             cargarEsquema(coleccion);
-            cargarDocumentosPredicado(coleccion);
+            cargarIdsReales(coleccion);
             elegirPreferidosYCandidatosPorSitio();
             generarPatronesPorSitio();
 
@@ -202,22 +202,24 @@ public class GeneradorV5 {
     }
 
     // ---------------------------------------------------------------
-    // Valores reales de predicateAttributes: una sola lectura completa,
-    // ordenada por _id, en vez de $sample por operación.
+    // Fase 6, Parte 2: los predicados de find/update/delete ya no usan
+    // predicateAttributes; filtran siempre por {_id: valor} con el _id de
+    // un documento real, elegido por índice con el Random de la semilla
+    // (sin $sample). Aquí se carga, una sola vez, el universo de _id
+    // reales ordenados por _id (igual criterio "sin $sample" que v4/v5
+    // ya usaban para predicateAttributes).
     // ---------------------------------------------------------------
-    private void cargarDocumentosPredicado(MongoCollection<Document> coleccion) {
-        documentosPredicado = new ArrayList<>();
-        List<String> campos = new ArrayList<>(cfg.getPredicateAttributes());
-        campos.add("_id");
+    private void cargarIdsReales(MongoCollection<Document> coleccion) {
+        idsReales = new ArrayList<>();
         try (MongoCursor<Document> cursor = coleccion.find()
-                .projection(Projections.include(campos))
+                .projection(Projections.include("_id"))
                 .sort(Sorts.ascending("_id"))
                 .iterator()) {
             while (cursor.hasNext()) {
-                documentosPredicado.add(cursor.next());
+                idsReales.add(cursor.next().get("_id"));
             }
         }
-        if (documentosPredicado.isEmpty()) {
+        if (idsReales.isEmpty()) {
             throw new IllegalStateException("La colección está vacía");
         }
     }
@@ -278,78 +280,79 @@ public class GeneradorV5 {
     }
 
     // ---------------------------------------------------------------
-    // Patrones de proyección por sitio (Fase 5, Parte 1): patternsPerSite
-    // conjuntos de atributos por sitio, tamaño uniforme en
-    // [patternMinSize, patternMaxSize], elegidos sin reemplazo con los
-    // pesos de preferencia de ese sitio. Disjuntos entre todos los
-    // sitios. _id y predicateAttributes quedan fuera. Los atributos
-    // "pinned" a un sitio (p.ej. PixelData a Ryzen) se fuerzan dentro de
-    // uno de los patrones de ese sitio.
+    // Patrones de proyección por sitio (Fase 6, Parte 2): reparten los 42
+    // atributos (todos menos _id) en patternsPerSite=4 patrones por sitio,
+    // disjuntos entre sitios y que cubren TODOS los atributos (ya no
+    // queda ninguno fuera de algún patrón, a diferencia de la Fase 5).
+    // Cada sitio recibe sus preferredSize=14 preferidos (ya calculados en
+    // elegirPreferidosYCandidatosPorSitio, que ya respeta "pinned"); los
+    // atributos que no cayeron como preferidos de ningún sitio se
+    // reparten al azar a partes iguales entre los sitios (7 y 7 con dos
+    // sitios); y el conjunto de 21 atributos de cada sitio se divide al
+    // azar en patternsPerSite patrones de 5 o 6 atributos (única
+    // combinación posible: tres de 5 y uno de 6, porque 3*5+1*6=21).
+    // PixelData, al estar "pinned" a Ryzen, ya quedó dentro de los 14
+    // preferidos de Ryzen, así que cae en uno de sus patrones sin
+    // necesitar ningún forzado aparte.
     // ---------------------------------------------------------------
     private void generarPatronesPorSitio() {
-        Set<String> noElegibles = new LinkedHashSet<>(cfg.getPredicateAttributes());
+        List<String> todos = new ArrayList<>();
+        for (EsquemaAtributo a : esquema) {
+            todos.add(a.getNombre());
+        }
 
-        Map<String, String> sitioDeAtributoFijado = new LinkedHashMap<>();
-        for (Map.Entry<String, List<String>> e : cfg.getPinned().entrySet()) {
-            for (String attr : e.getValue()) {
-                sitioDeAtributoFijado.put(attr, e.getKey());
+        Set<String> enAlgunPreferido = new LinkedHashSet<>();
+        for (LinkedHashSet<String> pref : preferidosPorSitio.values()) {
+            enAlgunPreferido.addAll(pref);
+        }
+        List<String> restantes = new ArrayList<>();
+        for (String a : todos) {
+            if (!enAlgunPreferido.contains(a)) {
+                restantes.add(a);
             }
         }
 
-        Set<String> usadosGlobal = new LinkedHashSet<>();
+        List<SiteConfig> sitios = cfg.getSites();
+        Map<String, List<String>> conjunto21PorSitio = new LinkedHashMap<>();
+        for (SiteConfig s : sitios) {
+            conjunto21PorSitio.put(s.getName(), new ArrayList<>(preferidosPorSitio.get(s.getName())));
+        }
+
+        // Reparto al azar, a partes iguales, de "restantes" entre los
+        // sitios (7 y 7 con dos sitios); el último sitio recibe lo que
+        // quede si el total no es exactamente divisible.
+        int porSitio = restantes.size() / sitios.size();
+        for (int i = 0; i < sitios.size(); i++) {
+            String nombreSitio = sitios.get(i).getName();
+            int cuantos = (i == sitios.size() - 1) ? restantes.size() : porSitio;
+            for (int k = 0; k < cuantos; k++) {
+                int idx = aleatorio.nextInt(restantes.size());
+                conjunto21PorSitio.get(nombreSitio).add(restantes.remove(idx));
+            }
+        }
+
         patronesPorSitio = new LinkedHashMap<>();
         atributosEnPatronesPorSitio = new LinkedHashMap<>();
-
-        for (SiteConfig s : cfg.getSites()) {
+        for (SiteConfig s : sitios) {
             String nombreSitio = s.getName();
-            Set<String> preferidos = preferidosPorSitio.get(nombreSitio);
+            List<String> disponibles = new ArrayList<>(conjunto21PorSitio.get(nombreSitio));
 
-            List<String> pendientesFijados = new ArrayList<>();
-            for (Map.Entry<String, String> e : sitioDeAtributoFijado.entrySet()) {
-                if (e.getValue().equals(nombreSitio) && !noElegibles.contains(e.getKey())) {
-                    pendientesFijados.add(e.getKey());
-                }
+            List<Integer> tamanos = tamanosDePatrones(disponibles.size(), cfg.getPatternsPerSite());
+            for (int i = tamanos.size() - 1; i > 0; i--) {
+                int j = aleatorio.nextInt(i + 1);
+                int tmp = tamanos.get(i);
+                tamanos.set(i, tamanos.get(j));
+                tamanos.set(j, tmp);
             }
 
             List<List<String>> patrones = new ArrayList<>();
-            for (int p = 0; p < cfg.getPatternsPerSite(); p++) {
-                int tam = aleatorio.enteroEntre(cfg.getPatternMinSize(), cfg.getPatternMaxSize());
-                LinkedHashSet<String> patron = new LinkedHashSet<>();
-
-                while (!pendientesFijados.isEmpty() && patron.size() < tam) {
-                    patron.add(pendientesFijados.remove(0));
+            for (int tam : tamanos) {
+                List<String> patron = new ArrayList<>();
+                for (int k = 0; k < tam && !disponibles.isEmpty(); k++) {
+                    int idx = aleatorio.nextInt(disponibles.size());
+                    patron.add(disponibles.remove(idx));
                 }
-
-                List<String> disponibles = new ArrayList<>();
-                for (EsquemaAtributo a : esquema) {
-                    String nombre = a.getNombre();
-                    if (noElegibles.contains(nombre) || usadosGlobal.contains(nombre) || patron.contains(nombre)) {
-                        continue;
-                    }
-                    String sitioFijo = sitioDeAtributoFijado.get(nombre);
-                    if (sitioFijo == null || sitioFijo.equals(nombreSitio)) {
-                        disponibles.add(nombre);
-                    }
-                }
-                int faltan = tam - patron.size();
-                if (faltan > 0 && !disponibles.isEmpty()) {
-                    patron.addAll(aleatorio.muestreoPonderadoSinReemplazo(disponibles, preferidos,
-                            cfg.getPreferredWeight(), faltan));
-                }
-
-                usadosGlobal.addAll(patron);
-                patrones.add(new ArrayList<>(patron));
-            }
-            // Si quedó algún atributo fijado sin lugar (patrones agotados o
-            // ya llenos), se agrega al último patrón del sitio.
-            if (!pendientesFijados.isEmpty() && !patrones.isEmpty()) {
-                List<String> ultimo = patrones.get(patrones.size() - 1);
-                for (String attr : pendientesFijados) {
-                    if (!ultimo.contains(attr)) {
-                        ultimo.add(attr);
-                        usadosGlobal.add(attr);
-                    }
-                }
+                patrones.add(patron);
             }
 
             patronesPorSitio.put(nombreSitio, patrones);
@@ -359,6 +362,29 @@ public class GeneradorV5 {
             }
             atributosEnPatronesPorSitio.put(nombreSitio, union);
         }
+    }
+
+    /**
+     * Tamaños (5 o 6) de nPatrones patrones que sumen exactamente
+     * totalAtributos. Con totalAtributos=21 y nPatrones=4 la única
+     * combinación es tres patrones de 5 y uno de 6.
+     */
+    private List<Integer> tamanosDePatrones(int totalAtributos, int nPatrones) {
+        for (int seises = 0; seises <= nPatrones; seises++) {
+            int cincos = nPatrones - seises;
+            if (cincos * 5 + seises * 6 == totalAtributos) {
+                List<Integer> tams = new ArrayList<>();
+                for (int i = 0; i < cincos; i++) {
+                    tams.add(5);
+                }
+                for (int i = 0; i < seises; i++) {
+                    tams.add(6);
+                }
+                return tams;
+            }
+        }
+        throw new IllegalStateException("No se puede repartir " + totalAtributos
+                + " atributos en " + nPatrones + " patrones de 5 o 6 atributos");
     }
 
     // ---------------------------------------------------------------
@@ -457,29 +483,25 @@ public class GeneradorV5 {
         incrementar(frecuenciaAtributoPorSitio.get(sitio.getName()), atributo);
     }
 
-    private String elegirPredicado(SiteConfig sitio) {
-        List<String> predAttrs = cfg.getPredicateAttributes();
-        return predAttrs.get(aleatorio.nextInt(predAttrs.size()));
-    }
-
-    private Object valorRealPredicado(String atributo) {
-        int idx = aleatorio.nextInt(documentosPredicado.size());
-        return documentosPredicado.get(idx).get(atributo);
+    /**
+     * Fase 6, Parte 2: _id de un documento real elegido por índice con el
+     * Random de la semilla (sin $sample).
+     */
+    private Object elegirIdReal() {
+        return idsReales.get(aleatorio.nextInt(idsReales.size()));
     }
 
     private void generarFind(int seq, SiteConfig sitio, int conexion) {
         List<List<String>> patrones = patronesPorSitio.get(sitio.getName());
         List<String> proyeccionAttrs = patrones.get(aleatorio.nextInt(patrones.size()));
 
-        String atributoPred = elegirPredicado(sitio);
-        Object valor = valorRealPredicado(atributoPred);
+        Object idElegido = elegirIdReal();
 
-        registrarUso(sitio, atributoPred);
         for (String a : proyeccionAttrs) {
             registrarUso(sitio, a);
         }
 
-        Document filtro = new Document(atributoPred, new Document("$eq", valor));
+        Document filtro = new Document("_id", idElegido);
         Document proyeccion = new Document();
         for (String a : proyeccionAttrs) {
             proyeccion.put(a, 1);
@@ -519,20 +541,23 @@ public class GeneradorV5 {
     }
 
     private void generarUpdate(int seq, SiteConfig sitio, int conexion) {
-        String atributoPred = elegirPredicado(sitio);
-        Object valorPred = valorRealPredicado(atributoPred);
+        Object idElegido = elegirIdReal();
 
-        List<String> candidatos = new ArrayList<>(atributosEnPatronesPorSitio.get(sitio.getName()));
-        candidatos.remove("PixelData");
-        candidatos.removeAll(cfg.getPredicateAttributes());
-        String atributoSet = candidatos.get(aleatorio.nextInt(candidatos.size()));
-        Object nuevoValor = aleatorio.valorSintetico(tipoPorAtributo.get(atributoSet));
+        List<List<String>> patrones = patronesPorSitio.get(sitio.getName());
+        List<String> patron = patrones.get(aleatorio.nextInt(patrones.size()));
 
-        registrarUso(sitio, atributoPred);
-        registrarUso(sitio, atributoSet);
+        Document camposSet = new Document();
+        for (String atributo : patron) {
+            if ("PixelData".equals(atributo)) {
+                continue;
+            }
+            Object nuevoValor = aleatorio.valorSintetico(tipoPorAtributo.get(atributo));
+            camposSet.put(atributo, nuevoValor);
+            registrarUso(sitio, atributo);
+        }
 
-        Document filtro = new Document(atributoPred, new Document("$eq", valorPred));
-        Document setDoc = new Document("$set", new Document(atributoSet, nuevoValor));
+        Document filtro = new Document("_id", idElegido);
+        Document setDoc = new Document("$set", camposSet);
 
         Document updateItem = new Document("q", filtro).append("u", setDoc).append("multi", true);
         Document comando = new Document("update", cfg.getCollection())
@@ -563,11 +588,9 @@ public class GeneradorV5 {
     }
 
     private void generarDelete(int seq, SiteConfig sitio, int conexion) {
-        String atributoPred = elegirPredicado(sitio);
-        Object valorPred = valorRealPredicado(atributoPred);
-        registrarUso(sitio, atributoPred);
+        Object idElegido = elegirIdReal();
 
-        Document filtro = new Document(atributoPred, new Document("$eq", valorPred));
+        Document filtro = new Document("_id", idElegido);
         Document deleteItem = new Document("q", filtro).append("limit", 0);
         Document comando = new Document("delete", cfg.getCollection())
                 .append("deletes", List.of(deleteItem))
