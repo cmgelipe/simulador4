@@ -42,6 +42,9 @@ public class GeneradorV5 {
     private Map<String, LinkedHashSet<String>> preferidosPorSitio;
     private Map<String, List<String>> candidatosPorSitio; // allAttrs - (pinned a OTRO sitio)
 
+    private Map<String, List<List<String>>> patronesPorSitio; // patrones (listas de atributos) por sitio
+    private Map<String, LinkedHashSet<String>> atributosEnPatronesPorSitio; // unión de atributos de los patrones de cada sitio
+
     private final StringBuilder logMongod = new StringBuilder();
     private final List<Document> operacionesJsonl = new ArrayList<>();
     private final Map<String, Map<String, Integer>> operacionesPorSitioYTipo = new LinkedHashMap<>();
@@ -70,6 +73,7 @@ public class GeneradorV5 {
             cargarEsquema(coleccion);
             cargarDocumentosPredicado(coleccion);
             elegirPreferidosYCandidatosPorSitio();
+            generarPatronesPorSitio();
 
             for (SiteConfig s : cfg.getSites()) {
                 operacionesPorSitioYTipo.put(s.getName(), new LinkedHashMap<>());
@@ -111,6 +115,11 @@ public class GeneradorV5 {
             preferidosDoc.put(e.getKey(), new ArrayList<>(e.getValue()));
         }
         runDoc.put("preferredSets", preferidosDoc);
+        Document patronesDoc = new Document();
+        for (Map.Entry<String, List<List<String>>> e : patronesPorSitio.entrySet()) {
+            patronesDoc.put(e.getKey(), e.getValue());
+        }
+        runDoc.put("queryPatterns", patronesDoc);
         runDoc.put("operationsPerSite", toDocumentOfDocuments(operacionesPorSitioYTipo));
         runDoc.put("attributeFrequencyPerSite", toDocumentOfDocuments(frecuenciaAtributoPorSitio));
         Files.writeString(rutaRun, runDoc.toJson(), StandardCharsets.UTF_8);
@@ -269,6 +278,90 @@ public class GeneradorV5 {
     }
 
     // ---------------------------------------------------------------
+    // Patrones de proyección por sitio (Fase 5, Parte 1): patternsPerSite
+    // conjuntos de atributos por sitio, tamaño uniforme en
+    // [patternMinSize, patternMaxSize], elegidos sin reemplazo con los
+    // pesos de preferencia de ese sitio. Disjuntos entre todos los
+    // sitios. _id y predicateAttributes quedan fuera. Los atributos
+    // "pinned" a un sitio (p.ej. PixelData a Ryzen) se fuerzan dentro de
+    // uno de los patrones de ese sitio.
+    // ---------------------------------------------------------------
+    private void generarPatronesPorSitio() {
+        Set<String> noElegibles = new LinkedHashSet<>(cfg.getPredicateAttributes());
+
+        Map<String, String> sitioDeAtributoFijado = new LinkedHashMap<>();
+        for (Map.Entry<String, List<String>> e : cfg.getPinned().entrySet()) {
+            for (String attr : e.getValue()) {
+                sitioDeAtributoFijado.put(attr, e.getKey());
+            }
+        }
+
+        Set<String> usadosGlobal = new LinkedHashSet<>();
+        patronesPorSitio = new LinkedHashMap<>();
+        atributosEnPatronesPorSitio = new LinkedHashMap<>();
+
+        for (SiteConfig s : cfg.getSites()) {
+            String nombreSitio = s.getName();
+            Set<String> preferidos = preferidosPorSitio.get(nombreSitio);
+
+            List<String> pendientesFijados = new ArrayList<>();
+            for (Map.Entry<String, String> e : sitioDeAtributoFijado.entrySet()) {
+                if (e.getValue().equals(nombreSitio) && !noElegibles.contains(e.getKey())) {
+                    pendientesFijados.add(e.getKey());
+                }
+            }
+
+            List<List<String>> patrones = new ArrayList<>();
+            for (int p = 0; p < cfg.getPatternsPerSite(); p++) {
+                int tam = aleatorio.enteroEntre(cfg.getPatternMinSize(), cfg.getPatternMaxSize());
+                LinkedHashSet<String> patron = new LinkedHashSet<>();
+
+                while (!pendientesFijados.isEmpty() && patron.size() < tam) {
+                    patron.add(pendientesFijados.remove(0));
+                }
+
+                List<String> disponibles = new ArrayList<>();
+                for (EsquemaAtributo a : esquema) {
+                    String nombre = a.getNombre();
+                    if (noElegibles.contains(nombre) || usadosGlobal.contains(nombre) || patron.contains(nombre)) {
+                        continue;
+                    }
+                    String sitioFijo = sitioDeAtributoFijado.get(nombre);
+                    if (sitioFijo == null || sitioFijo.equals(nombreSitio)) {
+                        disponibles.add(nombre);
+                    }
+                }
+                int faltan = tam - patron.size();
+                if (faltan > 0 && !disponibles.isEmpty()) {
+                    patron.addAll(aleatorio.muestreoPonderadoSinReemplazo(disponibles, preferidos,
+                            cfg.getPreferredWeight(), faltan));
+                }
+
+                usadosGlobal.addAll(patron);
+                patrones.add(new ArrayList<>(patron));
+            }
+            // Si quedó algún atributo fijado sin lugar (patrones agotados o
+            // ya llenos), se agrega al último patrón del sitio.
+            if (!pendientesFijados.isEmpty() && !patrones.isEmpty()) {
+                List<String> ultimo = patrones.get(patrones.size() - 1);
+                for (String attr : pendientesFijados) {
+                    if (!ultimo.contains(attr)) {
+                        ultimo.add(attr);
+                        usadosGlobal.add(attr);
+                    }
+                }
+            }
+
+            patronesPorSitio.put(nombreSitio, patrones);
+            LinkedHashSet<String> union = new LinkedHashSet<>();
+            for (List<String> patron : patrones) {
+                union.addAll(patron);
+            }
+            atributosEnPatronesPorSitio.put(nombreSitio, union);
+        }
+    }
+
+    // ---------------------------------------------------------------
     // Reparto de operaciones entre sitios.
     // ---------------------------------------------------------------
     private int[] resolverOperacionesPorSitio() {
@@ -375,11 +468,8 @@ public class GeneradorV5 {
     }
 
     private void generarFind(int seq, SiteConfig sitio, int conexion) {
-        List<String> candidatos = candidatosPorSitio.get(sitio.getName());
-        Set<String> preferidos = preferidosPorSitio.get(sitio.getName());
-        int tam = aleatorio.enteroEntre(1, cfg.getMaxProjection());
-        List<String> proyeccionAttrs = aleatorio.muestreoPonderadoSinReemplazo(
-                candidatos, preferidos, cfg.getPreferredWeight(), tam);
+        List<List<String>> patrones = patronesPorSitio.get(sitio.getName());
+        List<String> proyeccionAttrs = patrones.get(aleatorio.nextInt(patrones.size()));
 
         String atributoPred = elegirPredicado(sitio);
         Object valor = valorRealPredicado(atributoPred);
@@ -432,12 +522,10 @@ public class GeneradorV5 {
         String atributoPred = elegirPredicado(sitio);
         Object valorPred = valorRealPredicado(atributoPred);
 
-        List<String> candidatos = new ArrayList<>(candidatosPorSitio.get(sitio.getName()));
+        List<String> candidatos = new ArrayList<>(atributosEnPatronesPorSitio.get(sitio.getName()));
         candidatos.remove("PixelData");
         candidatos.removeAll(cfg.getPredicateAttributes());
-        Set<String> preferidos = preferidosPorSitio.get(sitio.getName());
-        String atributoSet = aleatorio.muestreoPonderadoSinReemplazo(candidatos, preferidos,
-                cfg.getPreferredWeight(), 1).get(0);
+        String atributoSet = candidatos.get(aleatorio.nextInt(candidatos.size()));
         Object nuevoValor = aleatorio.valorSintetico(tipoPorAtributo.get(atributoSet));
 
         registrarUso(sitio, atributoPred);
