@@ -1,0 +1,12 @@
+{
+  "_comentario": "Corre EN la i9. esquemaArchivo = el JSON que escribio 04_exportar_esquema (copiarlo a esta maquina si se exporto en otra sesion; aqui coincide porque 04 tambien corre en la i9).",
+  "operacionesPath": "RUTA_AL_operations_seed20261127.jsonl",
+  "modo": "fragmentado",
+  "sitioLocal": "i9",
+  "origen": "192.168.100.14",
+  "nombreBD": "pancreas_ct_tcia",
+  "coleccionOriginal": "instances",
+  "esquemaArchivo": "RUTA_AL_esquema_exportado.json",
+  "csvSalida": "RUTA_DE_SALIDA/fragmentado_i9.csv",
+  "repeticiones": 30
+}

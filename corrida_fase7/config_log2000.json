@@ -1,0 +1,13 @@
+{
+  "seed": 20261127,
+  "mongoUri": "127.0.0.1:27017",
+  "database": "pancreas_test",
+  "collection": "instances",
+  "nOperations": 2000,
+  "sites": [
+    {"name": "i9", "ip": "127.0.0.1", "port": 27017},
+    {"name": "RyzenPrueba", "ip": "127.0.0.2", "port": 27018}
+  ],
+  "siteShares": [1500, 500],
+  "pinned": {"RyzenPrueba": ["PixelData"]}
+}

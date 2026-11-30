@@ -1,0 +1,12 @@
+{
+  "_comentario": "Corre EN la i9. Centralizado: lee/escribe pancreas_ct_tcia.instances tal cual (antes de aplicar el esquema, o si se decide no fragmentar).",
+  "operacionesPath": "corrida_real/salida/operations_seed20261127.jsonl",
+  "modo": "centralizado",
+  "sitioLocal": "i9",
+  "origen": "192.168.100.14",
+  "nombreBD": "pancreas_ct_tcia",
+  "coleccionOriginal": "instances",
+  "mysql": {"host": "localhost", "port": 3306, "usuario": "root", "password": "1122", "basedatos": "xamana"},
+  "csvSalida": "corrida_real/salida/centralizado_i9.csv",
+  "repeticiones": 30
+}

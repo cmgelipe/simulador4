@@ -1,0 +1,32 @@
+{
+  "_comentario": "Corre en la i9 (necesita el MySQL local de XAMANA, root/1122/localhost, y acceso a 192.168.100.14:27017). aplicar=false: solo reporta el esquema, no toca Mongo. Revisar el reporte con cuidado (no mas de 12 fragmentos) ANTES de pasar al archivo 02b.",
+  "origen": {
+    "ip": "192.168.100.14",
+    "puerto": "27017",
+    "basedatos": "pancreas_ct_tcia",
+    "coleccion": "instances",
+    "usuario": "",
+    "password": ""
+  },
+  "rutaLog": "C:\\Users\\cmgel\\Documents\\NetBeansProjects\\simulador_v4\\corrida_real\\salida\\mongod_seed20261127.log",
+  "rutaCSVTiempos": "C:\\Users\\cmgel\\Documents\\NetBeansProjects\\simulador_v4\\corrida_real\\salida\\csv_esquema_aplicar_false.csv",
+  "aplicar": false,
+  "rutaReporte": "C:\\Users\\cmgel\\Documents\\NetBeansProjects\\simulador_v4\\corrida_real\\salida\\esquema_reporte_aplicar_false.txt",
+  "atributoMultimedia": { "nombre": "PixelData", "bucket": "fs" },
+  "tamanios": {
+    "_id": 72, "Columns": 2, "Tag_0013_1013": 64, "InstanceNumber": 12,
+    "PhotometricInterpretation": 16, "PixelRepresentation": 2,
+    "MediaStorageSOPClassUID": 64, "BitsStored": 2, "BitsAllocated": 2,
+    "StudyID": 16, "RescaleSlope": 16, "MediaStorageSOPInstanceUID": 64,
+    "TransferSyntaxUID": 64, "PatientID": 64, "ImageType": 48,
+    "InstitutionName": 64, "SamplesPerPixel": 2, "HighBit": 2,
+    "BodyPartExamined": 16, "SpecificCharacterSet": 16, "StudyDescription": 64,
+    "PixelSpacing": 32, "Modality": 16, "Rows": 2, "StudyDate": 8,
+    "SOPInstanceUID": 64, "ImagePositionPatient": 48, "FrameOfReferenceUID": 64,
+    "SeriesDescription": 64, "StudyInstanceUID": 64, "Tag_0013_1010": 64,
+    "PrivateCreatorID": 64, "PatientName": 64, "ImplementationVersionName": 16,
+    "FileMetaInformationVersion": 2, "ImageOrientationPatient": 96,
+    "ImplementationClassUID": 64, "ConversionType": 16, "SeriesInstanceUID": 64,
+    "SOPClassUID": 64, "StudyTime": 14, "RescaleIntercept": 16, "PixelData": 525522
+  }
+}

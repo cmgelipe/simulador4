@@ -1,0 +1,12 @@
+{
+  "_comentario": "Corre EN la Ryzen. Centralizado SIGUE leyendo/escribiendo en la i9 (origen de la coleccion), por red: 'centralizado' significa una sola copia de los datos, no que cada sitio tenga la suya. Necesita que la Ryzen pueda llegar al 27017 de la i9 (Mongo), pero NO al 3306 (MySQL de XAMANA): la conexion sale de esquemaArchivo (conexiones.json, exportado en la i9 con 03c_exportar_conexiones.json / ExportarConexionesCLI), no de MySQL remoto (fase 8, parte 0.7).",
+  "operacionesPath": "./operations_seed20261127.jsonl",
+  "modo": "centralizado",
+  "sitioLocal": "Ryzen",
+  "origen": "192.168.100.14",
+  "nombreBD": "pancreas_ct_tcia",
+  "coleccionOriginal": "instances",
+  "esquemaArchivo": "./conexiones.json",
+  "csvSalida": "./centralizado_ryzen.csv",
+  "repeticiones": 30
+}

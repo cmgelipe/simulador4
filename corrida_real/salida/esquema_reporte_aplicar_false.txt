@@ -1,0 +1,16 @@
+Esquema propuesto (9 fragmentos):
+  instances_1          sitio=192.168.100.10  costo=    478080.0 atributos=[SeriesInstanceUID, ImageOrientationPatient, SOPInstanceUID, RescaleIntercept, PatientName, PixelSpacing, _id]
+  instances_2          sitio=192.168.100.14  costo=    223958.0 atributos=[InstanceNumber, SamplesPerPixel, BodyPartExamined, FrameOfReferenceUID, Modality, _id]
+  instances_3          sitio=192.168.100.14  costo=    379964.0 atributos=[ImageType, FileMetaInformationVersion, ConversionType, MediaStorageSOPClassUID, Tag_0013_1013, _id]
+  instances_4          sitio=192.168.100.14  costo=    548714.0 atributos=[ImplementationClassUID, PrivateCreatorID, SOPClassUID, InstitutionName, StudyTime, _id]
+  instances_5          sitio=192.168.100.14  costo=    444988.0 atributos=[StudyDescription, BitsAllocated, PhotometricInterpretation, TransferSyntaxUID, Columns, Tag_0013_1010, _id]
+  instances_6          sitio=192.168.100.10  costo=    171136.0 atributos=[StudyInstanceUID, PixelRepresentation, ImplementationVersionName, ImagePositionPatient, _id]
+  instances_7          sitio=192.168.100.10  costo=    282944.0 atributos=[SeriesDescription, MediaStorageSOPInstanceUID, HighBit, StudyDate, PatientID, _id]
+  instances_8          sitio=192.168.100.10  costo=     64172.0 atributos=[SpecificCharacterSet, BitsStored, Rows, StudyID, RescaleSlope, _id]
+  instances_9          sitio=192.168.100.10  costo= 249097428.0 atributos=[PixelData, _id]
+
+Costo centralizado (todo en 192.168.100.14): 251691384.0
+Costo del esquema propuesto: 126692408.0
+Ahorro: 124998976.0 (49.7%)
+
+aplicar=false: solo se genero y reporto el esquema, no se llamo a fragmentarVertical.

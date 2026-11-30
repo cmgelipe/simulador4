@@ -1,0 +1,13 @@
+{
+  "_comentario": "Corre EN la i9. idTabla=45, real para esta corrida (fase 10b), id_BD=49.",
+  "operacionesPath": "C:\\Users\\cmgel\\Documents\\NetBeansProjects\\simulador_v4\\corrida_real\\salida\\operations_seed20261127.jsonl",
+  "modo": "fragmentado",
+  "sitioLocal": "i9",
+  "origen": "192.168.100.14",
+  "nombreBD": "pancreas_ct_tcia",
+  "coleccionOriginal": "instances",
+  "idTabla": 45,
+  "mysql": {"host": "localhost", "port": 3306, "usuario": "root", "password": "1122", "basedatos": "xamana"},
+  "csvSalida": "C:\\Users\\cmgel\\Documents\\NetBeansProjects\\simulador_v4\\corrida_real\\salida\\dummy.csv",
+  "repeticiones": 1
+}

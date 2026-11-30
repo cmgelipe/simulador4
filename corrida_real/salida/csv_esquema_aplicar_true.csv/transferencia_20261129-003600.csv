@@ -1,0 +1,12 @@
+fragmento,etapa,nanos,milisegundos,documentos,archivos,bytes
+instances_1,copia_documentos,153424375300,153424.3753,18942,0,0
+instances_2,copia_documentos,3576083100,3576.0831,18942,0,0
+instances_3,copia_documentos,4027480800,4027.4808,18942,0,0
+instances_4,copia_documentos,127717265700,127717.2657,18942,0,0
+instances_5,copia_documentos,3495297800,3495.2978,18942,0,0
+instances_6,copia_documentos,169703015100,169703.0151,18942,0,0
+instances_7,copia_documentos,165205313000,165205.313,18942,0,0
+instances_8,copia_documentos,3077028400,3077.0284,18942,0,0
+instances_9,copia_documentos,128347224200,128347.2242,18942,0,0
+instances_9,copia_gridfs,821415003500,821415.0035,0,18942,9954192018
+instances_9,verificacion_gridfs,140197671000,140197.671,0,18942,9954192018

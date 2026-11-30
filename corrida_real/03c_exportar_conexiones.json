@@ -1,0 +1,12 @@
+{
+  "_comentario": "Corre EN la i9 (fase 8, parte 0.7). Exporta SOLO las conexiones de sitio_conexion para pancreas_ct_tcia a un archivo JSON, para que el modo centralizado de la Ryzen (03b) no necesite abrir el MySQL de XAMANA a la red. Uso: java -cp ... medidortiempos.fragmentado.ExportarConexionesCLI 03c_exportar_conexiones.json RUTA_DE_SALIDA/conexiones.json",
+  "operacionesPath": "RUTA_AL_operations_seed20261127.jsonl",
+  "modo": "centralizado",
+  "sitioLocal": "i9",
+  "origen": "192.168.100.14",
+  "nombreBD": "pancreas_ct_tcia",
+  "coleccionOriginal": "instances",
+  "mysql": {"host": "localhost", "port": 3306, "usuario": "root", "password": "1122", "basedatos": "xamana"},
+  "csvSalida": "RUTA_DE_SALIDA/no_se_usa.csv",
+  "repeticiones": 30
+}

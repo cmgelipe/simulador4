@@ -1,0 +1,40 @@
+Comandos para la Ryzen (Ubuntu), carpeta paquete_ryzen/
+=========================================================
+
+Requisito: Java 17+ instalado (java -version). No hace falta Maven ni el
+código fuente de MedidorTiempos: el jar ya está empaquetado con sus
+dependencias (shaded).
+
+1) Verificar conectividad hacia la i9 (Mongo, puerto 27017):
+
+   mongosh "mongodb://192.168.100.14:27017" --eval "db.runCommand({ping:1})"
+
+   (si no hay mongosh en la Ryzen, se puede omitir: el jar igual intentará
+   conectarse cuando corra 03b)
+
+2) Medidor centralizado (modo "centralizado", lee/escribe en la i9 por red,
+   conexión tomada de conexiones.json, SIN abrir el MySQL de XAMANA):
+
+   java -cp MedidorTiempos-shaded.jar medidortiempos.fragmentado.MedidorTiemposCLI 03b_medidor_centralizado_ryzen.json
+
+   Resultado esperado: centralizado_ryzen.csv en esta misma carpeta.
+
+3) Medidor fragmentado (modo "fragmentado", SOLO después de que la i9
+   aplique el esquema y entregue esquema_exportado.json):
+
+   - Copiar aquí (misma carpeta paquete_ryzen/) el archivo
+     esquema_exportado.json que entrega la i9 (scp, USB, o recurso
+     compartido de solo lectura).
+   - Confirmar que existe: ls esquema_exportado.json
+   - Ejecutar:
+
+   java -cp MedidorTiempos-shaded.jar medidortiempos.fragmentado.MedidorTiemposCLI 05b_medidor_fragmentado_ryzen.json
+
+   Resultado esperado: fragmentado_ryzen.csv en esta misma carpeta.
+
+Notas:
+- 03b y 05b ya tienen las rutas ajustadas a esta carpeta (./operations_seed20261127.jsonl,
+  ./conexiones.json, ./esquema_exportado.json, csvSalida relativo). No hace
+  falta editarlos salvo para cambiar el número de repeticiones.
+- La Ryzen nunca necesita el puerto 3306 (MySQL) de la i9 en ningún paso de
+  este paquete.
