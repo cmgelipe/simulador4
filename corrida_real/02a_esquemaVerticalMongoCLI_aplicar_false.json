@@ -1,7 +1,7 @@
 {
-  "_comentario": "Corre en la i9 (necesita el MySQL local de XAMANA, root/1122/localhost, y acceso a 192.168.100.14:27017). aplicar=false: solo reporta el esquema, no toca Mongo. Revisar el reporte con cuidado (no mas de 12 fragmentos) ANTES de pasar al archivo 02b.",
+  "_comentario": "Corre en la i9 (necesita el MySQL local de XAMANA, root/<MYSQL_PASSWORD>/localhost, y acceso a <IP_I9>:27017). aplicar=false: solo reporta el esquema, no toca Mongo. Revisar el reporte con cuidado (no mas de 12 fragmentos) ANTES de pasar al archivo 02b.",
   "origen": {
-    "ip": "192.168.100.14",
+    "ip": "<IP_I9>",
     "puerto": "27017",
     "basedatos": "pancreas_ct_tcia",
     "coleccion": "instances",

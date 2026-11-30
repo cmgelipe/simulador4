@@ -7,7 +7,7 @@ dependencias (shaded).
 
 1) Verificar conectividad hacia la i9 (Mongo, puerto 27017):
 
-   mongosh "mongodb://192.168.100.14:27017" --eval "db.runCommand({ping:1})"
+   mongosh "mongodb://<IP_I9>:27017" --eval "db.runCommand({ping:1})"
 
    (si no hay mongosh en la Ryzen, se puede omitir: el jar igual intentará
    conectarse cuando corra 03b)

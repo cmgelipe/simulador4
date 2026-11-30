@@ -3,7 +3,7 @@
   "operacionesPath": "RUTA_AL_operations_seed20261127.jsonl",
   "modo": "centralizado",
   "sitioLocal": "Ryzen",
-  "origen": "192.168.100.14",
+  "origen": "<IP_I9>",
   "nombreBD": "pancreas_ct_tcia",
   "coleccionOriginal": "instances",
   "esquemaArchivo": "RUTA_AL_conexiones.json",

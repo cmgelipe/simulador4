@@ -1,12 +1,12 @@
 {
   "seed": 20261127,
-  "mongoUri": "192.168.100.14:27017",
+  "mongoUri": "<IP_I9>:27017",
   "database": "pancreas_ct_tcia",
   "collection": "instances",
   "nOperations": 10000,
   "sites": [
-    {"name": "i9", "ip": "192.168.100.14", "port": 27017},
-    {"name": "Ryzen", "ip": "192.168.100.10", "port": 27017}
+    {"name": "i9", "ip": "<IP_I9>", "port": 27017},
+    {"name": "Ryzen", "ip": "<IP_RYZEN>", "port": 27017}
   ],
   "siteShares": [7500, 2500],
   "pinned": {"Ryzen": ["PixelData"]}

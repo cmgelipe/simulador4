@@ -6,13 +6,13 @@ pancreas_ct_tcia salvo el propio fragmentarVertical del paso 02b
 1) Mongo (corre EN la i9, antes del paso 02b; respalda pancreas_ct_tcia
    completa, incluida GridFS):
 
-mongodump --host 192.168.100.14 --port 27017 --db pancreas_ct_tcia --out RUTA_DE_RESPALDO/mongodump_pancreas_ct_tcia_FECHA
+mongodump --host <IP_I9> --port 27017 --db pancreas_ct_tcia --out RUTA_DE_RESPALDO/mongodump_pancreas_ct_tcia_FECHA
 
 2) MySQL de XAMANA (corre EN la i9, antes de CUALQUIER paso que escriba
    en esa base: 02b y cualquier otro "Generate schema"/"Apply" previo de
    esta corrida):
 
-mysqldump -u root -p1122 xamana > RUTA_DE_RESPALDO/xamana_backup_FECHA.sql
+mysqldump -u root -p<MYSQL_PASSWORD> xamana > RUTA_DE_RESPALDO/xamana_backup_FECHA.sql
 
 Sustituir FECHA por un timestamp real (p.ej. yyyyMMdd-HHmmss) al momento
 de ejecutar. Repetir el paso 2 cada vez que se vuelva a aplicar un

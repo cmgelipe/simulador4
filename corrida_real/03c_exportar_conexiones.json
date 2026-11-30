@@ -3,10 +3,10 @@
   "operacionesPath": "RUTA_AL_operations_seed20261127.jsonl",
   "modo": "centralizado",
   "sitioLocal": "i9",
-  "origen": "192.168.100.14",
+  "origen": "<IP_I9>",
   "nombreBD": "pancreas_ct_tcia",
   "coleccionOriginal": "instances",
-  "mysql": {"host": "localhost", "port": 3306, "usuario": "root", "password": "1122", "basedatos": "xamana"},
+  "mysql": {"host": "localhost", "port": 3306, "usuario": "root", "password": "<MYSQL_PASSWORD>", "basedatos": "xamana"},
   "csvSalida": "RUTA_DE_SALIDA/no_se_usa.csv",
   "repeticiones": 30
 }

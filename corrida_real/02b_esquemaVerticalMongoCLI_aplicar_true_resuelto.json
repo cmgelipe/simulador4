@@ -1,7 +1,7 @@
 {
   "_comentario": "Corre en la i9. aplicar=true: SOLO despues de revisar el reporte de 02a y confirmar <= 12 fragmentos y ninguno vacio. Mueve datos reales de pancreas_ct_tcia.instances.",
   "origen": {
-    "ip": "192.168.100.14",
+    "ip": "<IP_I9>",
     "puerto": "27017",
     "basedatos": "pancreas_ct_tcia",
     "coleccion": "instances",

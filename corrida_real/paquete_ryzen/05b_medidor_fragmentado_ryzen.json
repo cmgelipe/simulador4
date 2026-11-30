@@ -3,7 +3,7 @@
   "operacionesPath": "./operations_seed20261127.jsonl",
   "modo": "fragmentado",
   "sitioLocal": "Ryzen",
-  "origen": "192.168.100.14",
+  "origen": "<IP_I9>",
   "nombreBD": "pancreas_ct_tcia",
   "coleccionOriginal": "instances",
   "esquemaArchivo": "./esquema_exportado.json",

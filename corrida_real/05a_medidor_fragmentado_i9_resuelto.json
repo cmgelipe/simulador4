@@ -3,7 +3,7 @@
   "operacionesPath": "C:\\Users\\cmgel\\Documents\\NetBeansProjects\\simulador_v4\\corrida_real\\salida\\operations_seed20261127.jsonl",
   "modo": "fragmentado",
   "sitioLocal": "i9",
-  "origen": "192.168.100.14",
+  "origen": "<IP_I9>",
   "nombreBD": "pancreas_ct_tcia",
   "coleccionOriginal": "instances",
   "esquemaArchivo": "C:\\Users\\cmgel\\Documents\\NetBeansProjects\\simulador_v4\\corrida_real\\salida\\esquema_exportado.json",
